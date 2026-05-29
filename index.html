@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WOLFLIX: KGB Archives Assessment</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        kgb: {
+                            bg: '#050505',
+                            panel: '#111111',
+                            green: '#39ff14',
+                            greenDark: '#14532d',
+                            text: '#e5e5e5',
+                            muted: '#737373',
+                            red: '#dc2626'
+                        }
+                    },
+                    fontFamily: {
+                        terminal: ['Courier Prime', 'monospace'],
+                        base: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #000000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            /* Scanline effect */
+            background-image: linear-gradient(rgba(57, 255, 20, 0.03) 1px, transparent 1px);
+            background-size: 100% 4px;
+        }
+
+        /* Mobile Container Simulation */
+        #mobile-container {
+            width: 100%;
+            max-width: 450px;
+            height: 100dvh;
+            max-height: 900px;
+            background-color: #050505;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 50px rgba(57, 255, 20, 0.1);
+        }
+
+        @media (min-width: 480px) {
+            #mobile-container {
+                height: 90vh;
+                border: 2px solid #14532d;
+                border-radius: 4px;
+            }
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Screen Transitions */
+        .screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column;
+            background-color: #050505;
+            transform: translateX(100%);
+            transition: transform 0.4s ease-in-out;
+            z-index: 10;
+        }
+        .screen.active { transform: translateX(0); z-index: 20; }
+        .screen.previous { transform: translateX(-100%); z-index: 10; }
+
+        /* Option Buttons (Terminal Style) */
+        .option-btn {
+            background-color: #111111;
+            border: 1px solid #14532d;
+            color: #e5e5e5;
+            font-family: 'Courier Prime', monospace;
+            transition: all 0.2s ease;
+            position: relative;
+            text-align: left;
+            padding: 1.25rem;
+            width: 100%;
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+        .option-btn:hover {
+            border-color: #39ff14;
+            background-color: rgba(57, 255, 20, 0.05);
+        }
+        .option-btn.selected {
+            border-color: #39ff14;
+            background-color: rgba(57, 255, 20, 0.1);
+            color: #39ff14;
+            box-shadow: inset 0 0 10px rgba(57, 255, 20, 0.2);
+        }
+        .option-btn.correct { 
+            border-color: #39ff14; 
+            color: #000; 
+            background-color: #39ff14; 
+        }
+        .option-btn.wrong { 
+            border-color: #dc2626; 
+            color: #fca5a5; 
+            background-color: rgba(220, 38, 38, 0.2); 
+        }
+
+        /* Action Button */
+        .term-btn {
+            background: transparent;
+            color: #39ff14;
+            font-family: 'Courier Prime', monospace;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s;
+            width: 100%;
+            padding: 1.25rem;
+            border: 2px solid #39ff14;
+        }
+        .term-btn:hover:not(:disabled) {
+            background: #39ff14;
+            color: #000;
+            box-shadow: 0 0 20px rgba(57, 255, 20, 0.4);
+        }
+        .term-btn:disabled {
+            border-color: #14532d;
+            color: #14532d;
+            cursor: not-allowed;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        /* CRT Flicker */
+        .flicker {
+            animation: textFlicker 3s infinite alternate;
+        }
+        @keyframes textFlicker {
+            0% { opacity: 0.9; }
+            5% { opacity: 0.8; }
+            10% { opacity: 1; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- DEVICE CONTAINER -->
+    <div id="mobile-container">
+
+        <!-- STATUS BAR -->
+        <div class="h-8 bg-black text-kgb-green flex justify-between items-center px-4 text-[10px] font-terminal z-50 shrink-0 border-b border-kgb-greenDark">
+            <span>KGB MAINFRAME // SECURE</span>
+            <div class="flex gap-2 items-center">
+                <span>TERMINAL 4</span>
+                <span class="animate-pulse">_</span>
+            </div>
+        </div>
+
+        <!-- SCREEN 1: LOGIN -->
+        <div id="screen-login" class="screen active flex items-center justify-center p-8 text-center bg-black">
+            <div class="z-10 w-full flex flex-col items-center bg-kgb-panel p-8 border border-kgb-greenDark shadow-[0_0_20px_rgba(57,255,20,0.1)]">
+                
+                <span class="text-6xl mb-6 text-kgb-green drop-shadow-[0_0_15px_#39ff14] flicker">☢️</span>
+                
+                <h2 class="font-terminal text-xs tracking-[0.2em] text-kgb-muted mb-2 uppercase">Restricted Access</h2>
+                <h1 class="font-terminal text-3xl font-black tracking-widest mb-6 text-white uppercase drop-shadow-[0_0_5px_#fff]">DEBRIEFING<br>DOSSIER</h1>
+                <p class="font-terminal text-sm text-kgb-muted mb-10 leading-relaxed border-l-2 border-kgb-green pl-4 text-left">
+                    > INPUT REQUIRED: Assess knowledge of Past Perfect, Third Conditional, and crisis vocabulary. Every lie incurs a debt.
+                </p>
+
+                <button onclick="startQuiz()" class="term-btn text-lg">
+                    INITIALIZE
+                </button>
+            </div>
+        </div>
+
+        <!-- SCREEN 2: QUIZ -->
+        <div id="screen-quiz" class="screen flex flex-col">
+            <!-- Header -->
+            <header class="bg-black border-b border-kgb-greenDark p-4 shrink-0 flex items-center justify-between z-20">
+                <div class="flex items-center gap-3">
+                    <span class="text-kgb-green text-lg flicker">📁</span>
+                    <span class="font-terminal font-bold uppercase tracking-widest text-[10px] text-kgb-muted" id="q-category">Grammar</span>
+                </div>
+                <span class="font-terminal font-black text-xs text-black bg-kgb-green px-3 py-1" id="q-counter">1/15</span>
+            </header>
+
+            <!-- Progress Bar -->
+            <div class="w-full h-1 bg-black shrink-0">
+                <div id="progress-bar" class="h-full bg-kgb-green shadow-[0_0_10px_#39ff14] transition-all duration-500" style="width: 0%;"></div>
+            </div>
+
+            <!-- Scrollable Content Area -->
+            <div class="flex-1 overflow-y-auto no-scrollbar p-6 flex flex-col relative bg-kgb-bg">
+                
+                <!-- Question Text -->
+                <div class="bg-kgb-panel p-6 border border-kgb-greenDark mb-8 border-l-4 border-l-kgb-green shadow-md">
+                    <h2 id="q-text" class="text-lg font-bold text-white leading-relaxed font-terminal">
+                        Question goes here?
+                    </h2>
+                </div>
+
+                <!-- Options Grid -->
+                <div id="options-container" class="flex flex-col gap-4 mb-8">
+                    <!-- Options injected via JS -->
+                </div>
+
+                <!-- Spacer -->
+                <div class="flex-1"></div>
+
+                <!-- Feedback Area -->
+                <div id="feedback-area" class="hidden mb-6 p-4 font-terminal text-sm font-bold border">
+                    Feedback goes here
+                </div>
+
+            </div>
+
+            <!-- Bottom Action Bar -->
+            <div class="p-4 bg-black border-t border-kgb-greenDark shrink-0">
+                <button id="btn-next" onclick="handleNext()" disabled class="term-btn text-base py-4">
+                    SUBMIT DATA
+                </button>
+            </div>
+        </div>
+
+        <!-- SCREEN 3: RESULTS -->
+        <div id="screen-results" class="screen flex flex-col relative overflow-hidden bg-black">
+            <header class="bg-kgb-panel p-4 shrink-0 text-center border-b border-kgb-greenDark z-10">
+                <span class="font-terminal font-bold uppercase tracking-widest text-xs text-kgb-muted">REPORT FINALIZED</span>
+            </header>
+
+            <div class="flex-1 flex flex-col items-center justify-center p-8 text-center z-10 relative">
+                
+                <div id="result-icon" class="text-7xl mb-6 relative z-10 drop-shadow-[0_0_15px_#39ff14]">🎖️</div>
+                <h1 id="result-title" class="text-3xl font-terminal font-black text-kgb-green uppercase tracking-widest mb-2 relative z-10">Title</h1>
+                <p id="result-subtitle" class="text-sm font-terminal font-bold text-kgb-muted mb-8 uppercase tracking-widest relative z-10">
+                    Accuracy Rating: <span id="final-score" class="text-white text-lg">15</span> / 15
+                </p>
+                
+                <div class="w-full bg-kgb-panel p-6 border border-kgb-greenDark shadow-[0_0_15px_rgba(57,255,20,0.1)] mb-10 relative z-10 border-t-2 border-t-kgb-green">
+                    <p id="result-msg" class="font-terminal text-sm text-gray-300 leading-relaxed">
+                        > Message goes here.
+                    </p>
+                </div>
+
+                <button onclick="restartApp()" class="w-full term-btn text-sm py-4 relative z-10">
+                    REBOOT ARCHIVE
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- 1. Questions Database (15 exercises based on B2/C1 Chernobyl Class) ---
+        const questions = [
+            // CATEGORY 1: LEXICON (Science)
+            {
+                category: "Scientific Lexicon",
+                question: "What is a 'Dosimeter'?",
+                options: ["A device used to measure absorbed ionizing radiation.", "The central part of a nuclear reactor.", "A suit worn by firefighters."],
+                correctIndex: 0,
+                explanation: "Dosimeters were used in Chernobyl to measure the dangerous levels of Roentgens in the air."
+            },
+            {
+                category: "Scientific Lexicon",
+                question: "Which of the following describes a 'Meltdown'?",
+                options: ["When the government hides the truth.", "A severe nuclear accident resulting in core damage from overheating.", "The process of cooling down a reactor."],
+                correctIndex: 1,
+                explanation: "A meltdown occurs when the radioactive fuel becomes too hot and melts through its containment."
+            },
+            {
+                category: "Scientific Lexicon",
+                question: "The ________ is the central, most dangerous part of a nuclear reactor containing the fuel.",
+                options: ["Pump", "Turbine", "Core"],
+                correctIndex: 2,
+                explanation: "In Chernobyl, the core exploded and was completely exposed to the open air."
+            },
+            // CATEGORY 2: LEXICON (Politics)
+            {
+                category: "Political Lexicon",
+                question: "An attempt to hide a mistake or crime from the public is called a...",
+                options: ["Cover-up", "Scapegoat", "Confession"],
+                correctIndex: 0,
+                explanation: "The Soviet state orchestrated a massive cover-up to hide the true scale of the disaster."
+            },
+            {
+                category: "Political Lexicon",
+                question: "What is a 'Scapegoat'?",
+                options: ["A person who refuses to accept reality.", "A person who is blamed for the mistakes or faults of others.", "A hero who sacrifices themselves."],
+                correctIndex: 1,
+                explanation: "The state needed a scapegoat, so they blamed the local engineers instead of admitting a national design flaw."
+            },
+            {
+                category: "Political Lexicon",
+                question: "When Dyatlov refused to believe the reactor had exploded, he was in a state of...",
+                options: ["Denial", "Evacuation", "Radiation"],
+                correctIndex: 0,
+                explanation: "Denial is the refusal to accept reality, often as a psychological defense mechanism."
+            },
+            // CATEGORY 3: PAST PERFECT (Timelines)
+            {
+                category: "Grammar: Past Perfect",
+                question: "Complete the timeline: 'By the time the firefighters arrived, the core ________.'",
+                options: ["already exploded", "had already exploded", "has already exploded"],
+                correctIndex: 1,
+                explanation: "We use the Past Perfect (had + past participle) to show the explosion happened BEFORE they arrived."
+            },
+            {
+                category: "Grammar: Past Perfect",
+                question: "Complete the timeline: 'The citizens breathed toxic air because the government ________ the evacuation.'",
+                options: ["had delayed", "delayed", "was delaying"],
+                correctIndex: 0,
+                explanation: "The delay (Past Perfect) caused them to breathe the air (Past Simple)."
+            },
+            {
+                category: "Grammar: Past Perfect",
+                question: "Which sentence correctly uses the Past Perfect?",
+                options: [
+                    "When the sun rose, they realized what had happened.",
+                    "When the sun had risen, they realized what happened.",
+                    "When the sun rose, they realized what happened."
+                ],
+                correctIndex: 0,
+                explanation: "First the event happened (had happened), then later the sun rose and they realized it."
+            },
+            {
+                category: "Grammar: Past Perfect",
+                question: "Complete the sentence: 'He was shocked because he ________ radiation levels that high.'",
+                options: ["never saw", "has never seen", "had never seen"],
+                correctIndex: 2,
+                explanation: "Up until that moment in the past, he had never seen it."
+            },
+            // CATEGORY 4: THIRD CONDITIONAL (Regrets/Rewriting History)
+            {
+                category: "Grammar: Third Conditional",
+                question: "Change history: 'If Dyatlov ________ to the warnings, the reactor wouldn't have blown up.'",
+                options: ["listened", "had listened", "would have listened"],
+                correctIndex: 1,
+                explanation: "Third Conditional structure: If + Past Perfect (had listened), ... would have + past participle."
+            },
+            {
+                category: "Grammar: Third Conditional",
+                question: "Change history: 'If they hadn't run the safety test, the explosion ________.'",
+                options: ["wouldn't happen", "didn't happen", "wouldn't have happened"],
+                correctIndex: 2,
+                explanation: "We use 'would have + past participle' for the hypothetical past result."
+            },
+            {
+                category: "Grammar: Third Conditional",
+                question: "Which sentence correctly uses the Third Conditional?",
+                options: [
+                    "If the state told the truth, people would have survived.",
+                    "If the state had told the truth, people would survive.",
+                    "If the state had told the truth, people would have survived."
+                ],
+                correctIndex: 2,
+                explanation: "Both the condition (had told) and the result (would have survived) must be in the hypothetical past."
+            },
+            // CATEGORY 5: CONTEXT & LORE
+            {
+                category: "Dossier Analysis",
+                question: "In the context of the class, who were the 'Liquidators'?",
+                options: [
+                    "KGB agents sent to kill the scientists.",
+                    "Soldiers, firemen, and miners sent to clean up the radioactive zone.",
+                    "The politicians who hid the truth."
+                ],
+                correctIndex: 1,
+                explanation: "Over 600,000 liquidators sacrificed their health to clean the fallout and prevent a larger disaster."
+            },
+            {
+                category: "Dossier Analysis",
+                question: "What is the main theme behind the phrase 'Every lie we tell incurs a debt to the truth'?",
+                options: [
+                    "Lying is mathematically expensive.",
+                    "You can hide reality for a while, but eventually, the consequences will destroy you.",
+                    "Telling the truth is bad for the government."
+                ],
+                correctIndex: 1,
+                explanation: "The series argues that reality cannot be ignored forever; the truth will eventually force you to pay the price."
+            }
+        ];
+
+        // --- 2. App State & Logic ---
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let hasAnswered = false;
+        let selectedIdx = null;
+
+        function startQuiz() {
+            currentQuestionIndex = 0; score = 0;
+            switchScreen('screen-login', 'screen-quiz');
+            loadQuestion();
+        }
+
+        function switchScreen(oldId, newId) {
+            const oldScreen = document.getElementById(oldId);
+            const newScreen = document.getElementById(newId);
+            if(oldScreen) oldScreen.classList.replace('active', 'previous');
+            if(newScreen) {
+                newScreen.classList.remove('previous');
+                newScreen.classList.add('active');
+            }
+        }
+
+        function loadQuestion() {
+            hasAnswered = false;
+            selectedIdx = null;
+            const q = questions[currentQuestionIndex];
+            
+            const counter = document.getElementById('q-counter');
+            const category = document.getElementById('q-category');
+            const qText = document.getElementById('q-text');
+            const progressBar = document.getElementById('progress-bar');
+            
+            if(counter) counter.innerText = `${currentQuestionIndex + 1}/15`;
+            if(category) category.innerText = q.category;
+            if(qText) qText.innerText = `> ${q.question}`;
+            if(progressBar) progressBar.style.width = `${(currentQuestionIndex / 15) * 100}%`;
+            
+            const container = document.getElementById('options-container');
+            if(container) {
+                container.innerHTML = '';
+                q.options.forEach((opt, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'option-btn';
+                    btn.innerText = `[${idx + 1}] ${opt}`;
+                    btn.onclick = () => selectOption(idx, btn);
+                    container.appendChild(btn);
+                });
+            }
+
+            const nextBtn = document.getElementById('btn-next');
+            if(nextBtn) {
+                nextBtn.disabled = true;
+                nextBtn.innerText = "SUBMIT DATA";
+            }
+            const fb = document.getElementById('feedback-area');
+            if(fb) fb.classList.add('hidden');
+        }
+
+        function selectOption(idx, btn) {
+            if(hasAnswered) return;
+            selectedIdx = idx;
+            document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            const nextBtn = document.getElementById('btn-next');
+            if(nextBtn) nextBtn.disabled = false;
+        }
+
+        function handleNext() {
+            if(!hasAnswered) {
+                checkAnswer();
+            } else {
+                currentQuestionIndex++;
+                if(currentQuestionIndex < 15) loadQuestion();
+                else finishQuiz();
+            }
+        }
+
+        function checkAnswer() {
+            hasAnswered = true;
+            const q = questions[currentQuestionIndex];
+            const btns = document.querySelectorAll('.option-btn');
+            const fb = document.getElementById('feedback-area');
+            const nextBtn = document.getElementById('btn-next');
+
+            if(selectedIdx === q.correctIndex) {
+                score++;
+                if(btns[selectedIdx]) btns[selectedIdx].classList.add('correct');
+                if(fb) {
+                    fb.classList.remove('hidden');
+                    fb.className = "mb-6 p-4 font-terminal text-sm border border-kgb-green text-kgb-green bg-kgb-greenDark/20 rounded shadow-[0_0_10px_rgba(57,255,20,0.2)]";
+                    fb.innerHTML = "<strong>> VERIFIED:</strong> " + q.explanation;
+                }
+            } else {
+                if(btns[selectedIdx]) btns[selectedIdx].classList.add('wrong');
+                if(btns[q.correctIndex]) btns[q.correctIndex].classList.add('correct');
+                if(fb) {
+                    fb.classList.remove('hidden');
+                    fb.className = "mb-6 p-4 font-terminal text-sm border border-kgb-red text-red-400 bg-red-900/20 rounded";
+                    fb.innerHTML = "<strong>> REDACTED:</strong> " + q.explanation;
+                }
+            }
+            if(nextBtn) nextBtn.innerText = currentQuestionIndex === 14 ? "FINALIZE DOSSIER" : "NEXT ENTRY";
+        }
+
+        function finishQuiz() {
+            switchScreen('screen-quiz', 'screen-results');
+            const scoreEl = document.getElementById('final-score');
+            const titleEl = document.getElementById('result-title');
+            const iconEl = document.getElementById('result-icon');
+            const msgEl = document.getElementById('result-msg');
+            
+            if(scoreEl) scoreEl.innerText = score;
+            if(titleEl) {
+                if(score >= 13) {
+                    titleEl.innerText = "KGB Director";
+                    titleEl.className = "text-3xl font-terminal font-black text-kgb-green uppercase tracking-widest mb-2 relative z-10";
+                    iconEl.innerText = "🦅";
+                    msgEl.innerHTML = "> Outstanding analysis. Your mastery of the Past Perfect timeline and your understanding of Third Conditional hypothetical scenarios are perfect. The State is secure.";
+                }
+                else if(score >= 8) {
+                    titleEl.innerText = "Control Operator";
+                    titleEl.className = "text-3xl font-terminal font-black text-yellow-500 uppercase tracking-widest mb-2 relative z-10";
+                    iconEl.innerText = "⚙️";
+                    msgEl.innerHTML = "> Acceptable, but not great. You need to review the anatomy of a disaster (Past Perfect) before you are allowed back into the control room.";
+                }
+                else {
+                    titleEl.innerText = "Demoted";
+                    titleEl.className = "text-3xl font-terminal font-black text-kgb-red uppercase tracking-widest mb-2 relative z-10 drop-shadow-[0_0_10px_#dc2626]";
+                    iconEl.innerText = "☢️";
+                    msgEl.innerHTML = "> Critical failure. Your grammatical errors and lack of political understanding have caused a meltdown. Reboot your training immediately.";
+                }
+            }
+        }
+
+        function restartApp() { switchScreen('screen-results', 'screen-login'); }
+
+    </script>
+</body>
+</html>
